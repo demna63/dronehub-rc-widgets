@@ -3,7 +3,8 @@
 Runs the real widget stubs -> edgetx.lua shim -> scripts/dhtlm/main.lua, so the
 Lua 5.2 compatibility and the shim are exercised end to end.
 
-Usage: python3 tools/render_edgetx.py <repo_root> <out_dir>
+Usage: python3 tools/render_edgetx.py <repo_root> <out_dir> [mk2|mk3]
+  mk2: TX16S MK1/MK2, 480x272 (default)   mk3: TX16S MK3, 800x480
 Requires: pip install lupa cairocffi (and the Roboto font)
 """
 import math
@@ -16,6 +17,7 @@ from lupa.lua52 import LuaRuntime
 SML, MID, DBL, XXL = 0x100, 0x200, 0x300, 0x400
 CENTER, RIGHT = 0x1000, 0x2000
 FONT_PX = {0: 14, SML: 11, MID: 18, DBL: 27, XXL: 48}
+FONT_PX_MK3 = {0: 19, SML: 14, MID: 24, DBL: 38, XXL: 64}
 FACE = "Roboto"
 
 
@@ -44,7 +46,11 @@ class Telemetry:
         }
 
 
-def main(root, out_dir):
+def main(root, out_dir, model="mk2"):
+    global FONT_PX
+    if model == "mk3":
+        FONT_PX = FONT_PX_MK3
+    SW, SH, TOP = (800, 480, 44) if model == "mk3" else (480, 272, 36)
     root, out = Path(root), Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     tel = Telemetry()
@@ -161,15 +167,17 @@ def main(root, out_dir):
             instances[key] = stubs[name]["create"](zone(*z), L.table_from({}))
         return instances[key]
 
+    hw, hh = (SW - 4) // 2, (SH - TOP - 4) // 2
+    tw, th = (SW - 6) // 3, (SH - TOP - 4) // 2
     layouts = {
-        "grid": [("DHMAIN", (0, 36, 238, 116)), ("DHHORZ", (242, 36, 238, 116)),
-                 ("DHGPS", (0, 156, 238, 116)), ("DHBATT", (242, 156, 238, 116))],
-        "extra": [(n, (i % 3 * 161, 36 + i // 3 * 120, 158, 116))
+        "grid": [("DHMAIN", (0, TOP, hw, hh)), ("DHHORZ", (hw + 4, TOP, hw, hh)),
+                 ("DHGPS", (0, TOP + hh + 4, hw, hh)), ("DHBATT", (hw + 4, TOP + hh + 4, hw, hh))],
+        "extra": [(n, (i % 3 * (tw + 3), TOP + i // 3 * (th + 4), tw, th))
                   for i, n in enumerate(["DHLINK", "DHPWR", "DHSTAT", "DHFIND", "DHHDG", "DHTIMER"])],
-        "full_main": [("DHMAIN", (0, 36, 480, 236))],
-        "full_gps": [("DHGPS", (0, 36, 480, 236))],
-        "full_sticks": [("DHSTICK", (0, 36, 480, 236))],
-        "full_horizon": [("DHHORZ", (0, 36, 480, 236))],
+        "full_main": [("DHMAIN", (0, TOP, SW, SH - TOP))],
+        "full_gps": [("DHGPS", (0, TOP, SW, SH - TOP))],
+        "full_sticks": [("DHSTICK", (0, TOP, SW, SH - TOP))],
+        "full_horizon": [("DHHORZ", (0, TOP, SW, SH - TOP))],
     }
 
     def tick(seconds):
@@ -181,19 +189,19 @@ def main(root, out_dir):
                     stubs[n]["background"](inst(n, z))
 
     def render(layout, fname):
-        surf = cairo.ImageSurface(cairo.FORMAT_RGB24, 480, 272)
+        surf = cairo.ImageSurface(cairo.FORMAT_RGB24, SW, SH)
         c = cairo.Context(surf)
         st["ctx"] = c
         c.set_source_rgb(0.02, 0.03, 0.05)
         c.paint()
         c.set_source_rgb(0.12, 0.14, 0.18)
-        c.rectangle(0, 0, 480, 32)
+        c.rectangle(0, 0, SW, TOP - 4)
         c.fill()
         c.set_source_rgb(0.9, 0.92, 0.95)
         c.select_font_face(FACE)
         c.set_font_size(13)
         c.move_to(8, 21)
-        c.show_text("TX16S  5\" Interceptor")
+        c.show_text(("TX16S MK3" if model == "mk3" else "TX16S") + "  5\" Interceptor")
         for n, z in layouts[layout]:
             c.save()
             c.rectangle(*z)
@@ -202,14 +210,15 @@ def main(root, out_dir):
             c.restore()
         surf.write_to_png(str(out / fname))
 
+    prefix = "tx16s_mk3" if model == "mk3" else "tx16s"
     tick(95)
     for lay in layouts:
-        render(lay, f"tx16s_{lay}.png")
+        render(lay, f"{prefix}_{lay}.png")
     tel.link = False
     tick(3)
-    render("grid", "tx16s_grid_linklost.png")
-    print("rendered", sorted(p.name for p in out.glob("tx16s_*.png")))
+    render("grid", f"{prefix}_grid_linklost.png")
+    print("rendered", sorted(p.name for p in out.glob(prefix + "_*.png")))
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else "mk2")

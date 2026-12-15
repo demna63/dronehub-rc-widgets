@@ -5,7 +5,7 @@ Telemetry widgets for FrSky ETHOS (X20 / X20S) and EdgeTX (TX16S) with ExpressLR
 
 **ჩამოტვირთვა / Download:**
 - FrSky X20 / X20S (ETHOS): [dhtlm.zip](https://github.com/demna63/dronehub-ethos-widgets/raw/main/dhtlm.zip)
-- RadioMaster TX16S (EdgeTX): [dhtlm-edgetx.zip](https://github.com/demna63/dronehub-ethos-widgets/raw/main/dhtlm-edgetx.zip)
+- RadioMaster TX16S MK1 / MK2 / MK3 (EdgeTX): [dhtlm-edgetx.zip](https://github.com/demna63/dronehub-ethos-widgets/raw/main/dhtlm-edgetx.zip)
 
 ![Main screen](preview/screen_flying.png)
 
@@ -51,7 +51,14 @@ Telemetry widgets for FrSky ETHOS (X20 / X20S) and EdgeTX (TX16S) with ExpressLR
 5. დრონი ჩართე → **Model → Telemetry → Discover new**.
 6. **TELE / Screens → Setup widgets** → აირჩიე layout → ჩასვი `DH …` ვიჯეტები.
 
-TX16S-ზე იგივე 11 ვიჯეტია, იგივე კოდით (`scripts/dhtlm/main.lua`) — `edgetx/SCRIPTS/DHTLM/edgetx.lua` ETHOS API-ს EdgeTX-ზე თარგმნის. პატარა ზონებში (მაგ. 2×2) ვიჯეტები კომპაქტურ რეჟიმზე გადადის. რეკომენდებულია EdgeTX 2.9 ან უფრო ახალი.
+TX16S-ზე იგივე 11 ვიჯეტია, იგივე კოდით (`scripts/dhtlm/main.lua`) — `edgetx/SCRIPTS/DHTLM/edgetx.lua` ETHOS API-ს EdgeTX-ზე თარგმნის. ერთი ZIP ყველა ვერსიისთვისაა — ვიჯეტები ეკრანის და ზონის ზომას თავად ერგება:
+
+| მოდელი | ეკრანი | EdgeTX |
+|---|---|---|
+| TX16S MK1 / MK2 | 480×272 | 2.9+ რეკომენდებული |
+| TX16S MK3 | 800×480 | 3.0+ (MK3-ის მინიმუმი) |
+
+პატარა ზონებში (მაგ. MK2-ის 2×2) ვიჯეტები კომპაქტურ რეჟიმზე გადადის.
 
 | | |
 |---|---|
@@ -59,6 +66,11 @@ TX16S-ზე იგივე 11 ვიჯეტია, იგივე კოდ
 | ![](preview/tx16s_full_horizon.png) | ![](preview/tx16s_full_sticks.png) |
 
 ![TX16S extra](preview/tx16s_extra.png)
+
+**TX16S MK3 (800×480):**
+
+![TX16S MK3 2x2](preview/tx16s_mk3_grid.png)
+![TX16S MK3 extra](preview/tx16s_mk3_extra.png)
 
 ### Install (English)
 
@@ -95,7 +107,8 @@ TX16S-ზე იგივე 11 ვიჯეტია, იგივე კოდ
 ```sh
 pip install lupa cairocffi
 python3 tools/render_preview.py scripts/dhtlm/main.lua preview   # ETHOS, Lua 5.4
-python3 tools/render_edgetx.py . preview                         # EdgeTX, Lua 5.2
+python3 tools/render_edgetx.py . preview                         # EdgeTX MK1/MK2, Lua 5.2
+python3 tools/render_edgetx.py . preview mk3                     # EdgeTX MK3 800x480
 ./tools/build_dist.sh                                            # dhtlm.zip + dhtlm-edgetx.zip
 ```
 

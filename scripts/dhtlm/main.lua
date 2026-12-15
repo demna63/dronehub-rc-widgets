@@ -745,7 +745,11 @@ local function gpsPaint()
     S.home and C.card2 or C.critBg, S.home and C.accent or C.crit)
 
   local y = p + ph * 1.6 + p
-  local compact = isCompact(H)
+  local _, sh0 = tsize("0", "FONT_STD")
+  local _, xl0 = tsize("0", "FONT_XL")
+  -- Full layout needs: pill, distance, bearing row, position card
+  local need = y + (ph + xl0 + p * 0.5) + (ph + sh0 + p) + (ph + sh0 * 2 + p * 1.6) + p
+  local compact = isCompact(H) or need > H
   local df = fitFont(fmtDist(S.dist), iw, compact and "FONT_L" or "FONT_XL")
   label(ix, y, "DISTANCE")
   local _, dh = tsize("0", df)
@@ -761,8 +765,8 @@ local function gpsPaint()
 
   -- Position card; turns red on link loss so the last fix is unmissable
   local _, sh = tsize("0", "FONT_STD")
-  local cf = compact and "FONT_XS" or "FONT_STD"
-  if compact then sh = ph end
+  local cf = isCompact(H) and "FONT_XS" or "FONT_STD"
+  if isCompact(H) then sh = ph end
   local chh = ph + sh * 2 + p * 1.6
   local cy0 = H - p - chh
   local lost = not S.link and S.lastFix ~= nil
@@ -1106,7 +1110,10 @@ local function finderPaint()
   local _, lh = tsize("A", "FONT_XS")
   local _, xl = tsize("0", "FONT_XL")
   local y = p + lh * 1.6 + p
-  local compact = isCompact(H)
+  local _, sh0 = tsize("0", "FONT_STD")
+  local _, xl0 = tsize("0", "FONT_XL")
+  local need = y + (lh + xl0 + p * 0.4) + (lh + sh0 + p) + (lh + sh0 * 2 + p * 1.2) + p
+  local compact = isCompact(H) or need > H
   local dfont = fitFont(fmtDist(d), iw, compact and "FONT_L" or "FONT_XL")
   _, xl = tsize("0", dfont)
   label(ix, y, "DISTANCE")
@@ -1130,7 +1137,7 @@ local function finderPaint()
   text(ix + iw * 0.55, y + lh, ts, fitFont(ts, iw * 0.45, "FONT_STD"), tc)
   end
 
-  local cf = compact and "FONT_XS" or "FONT_STD"
+  local cf = isCompact(H) and "FONT_XS" or "FONT_STD"
   local _, sh = tsize("0", cf)
   local by = H - p - (lh + sh * 2 + p * 1.2)
   card(ix, by, iw, H - p - by, lost and C.crit or C.card)
