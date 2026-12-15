@@ -1,9 +1,11 @@
 # DroneHub ETHOS Widgets
 
-ტელემეტრიის ვიჯეტები FrSky ETHOS-ისთვის (X20 / X20S, 800×480) — ExpressLRS (CRSF) + Betaflight.
-Telemetry widgets for FrSky ETHOS radios (X20 / X20S) with ExpressLRS and Betaflight.
+ტელემეტრიის ვიჯეტები FrSky ETHOS-ისთვის (X20 / X20S, 800×480) და EdgeTX-ისთვის (RadioMaster TX16S, 480×272) — ExpressLRS (CRSF) + Betaflight.
+Telemetry widgets for FrSky ETHOS (X20 / X20S) and EdgeTX (TX16S) with ExpressLRS and Betaflight.
 
-**ჩამოტვირთვა / Download:** [dhtlm.zip](https://github.com/demna63/dronehub-ethos-widgets/raw/main/dhtlm.zip)
+**ჩამოტვირთვა / Download:**
+- FrSky X20 / X20S (ETHOS): [dhtlm.zip](https://github.com/demna63/dronehub-ethos-widgets/raw/main/dhtlm.zip)
+- RadioMaster TX16S (EdgeTX): [dhtlm-edgetx.zip](https://github.com/demna63/dronehub-ethos-widgets/raw/main/dhtlm-edgetx.zip)
 
 ![Main screen](preview/screen_flying.png)
 
@@ -29,7 +31,7 @@ Telemetry widgets for FrSky ETHOS radios (X20 / X20S) with ExpressLRS and Betafl
 ![Sticks](preview/screen_sticks.png)
 ![Link lost](preview/screen_linklost.png)
 
-## ინსტალაცია
+## ინსტალაცია — X20 / X20S (ETHOS)
 
 1. ჩამოტვირთე [dhtlm.zip](https://github.com/demna63/dronehub-ethos-widgets/raw/main/dhtlm.zip) და გახსენი.
 2. პულტი მიაერთე USB-ით და აირჩიე **Ethos Suite** რეჟიმი.
@@ -38,9 +40,30 @@ Telemetry widgets for FrSky ETHOS radios (X20 / X20S) with ExpressLRS and Betafl
 5. დრონი ჩართე → **Model → Telemetry → Discover new sensors**.
 6. ეკრანის რედაქტირება → აირჩიე layout → ჩასვი `DH …` ვიჯეტები.
 
+## ინსტალაცია — TX16S (EdgeTX)
+
+![TX16S 2x2](preview/tx16s_grid.png)
+
+1. ჩამოტვირთე [dhtlm-edgetx.zip](https://github.com/demna63/dronehub-ethos-widgets/raw/main/dhtlm-edgetx.zip) და გახსენი.
+2. პულტი მიაერთე USB-ით → **USB Storage (SD)**.
+3. `SCRIPTS` და `WIDGETS` ფოლდერები ჩააკოპირე SD ბარათის ძირში (არსებულ ფოლდერებს შეუერთდება).
+4. დისკი eject, პულტი გადატვირთე.
+5. დრონი ჩართე → **Model → Telemetry → Discover new**.
+6. **TELE / Screens → Setup widgets** → აირჩიე layout → ჩასვი `DH …` ვიჯეტები.
+
+TX16S-ზე იგივე 11 ვიჯეტია, იგივე კოდით (`scripts/dhtlm/main.lua`) — `edgetx/SCRIPTS/DHTLM/edgetx.lua` ETHOS API-ს EdgeTX-ზე თარგმნის. პატარა ზონებში (მაგ. 2×2) ვიჯეტები კომპაქტურ რეჟიმზე გადადის. რეკომენდებულია EdgeTX 2.9 ან უფრო ახალი.
+
+| | |
+|---|---|
+| ![](preview/tx16s_full_main.png) | ![](preview/tx16s_full_gps.png) |
+| ![](preview/tx16s_full_horizon.png) | ![](preview/tx16s_full_sticks.png) |
+
+![TX16S extra](preview/tx16s_extra.png)
+
 ### Install (English)
 
-Download [dhtlm.zip](https://github.com/demna63/dronehub-ethos-widgets/raw/main/dhtlm.zip), copy the `dhtlm` folder to `scripts/` on the radio SD card, restart the radio, discover telemetry sensors, then add the `DH …` widgets to any screen layout.
+- **ETHOS (X20/X20S):** download [dhtlm.zip](https://github.com/demna63/dronehub-ethos-widgets/raw/main/dhtlm.zip), copy the `dhtlm` folder to `scripts/` on the SD card, restart the radio, discover telemetry sensors, then add the `DH …` widgets.
+- **EdgeTX (TX16S):** download [dhtlm-edgetx.zip](https://github.com/demna63/dronehub-ethos-widgets/raw/main/dhtlm-edgetx.zip), copy `SCRIPTS` and `WIDGETS` to the SD card root, restart, discover sensors, add the `DH …` widgets. EdgeTX 2.9+ recommended.
 
 ## კონფიგურაცია
 
@@ -57,8 +80,8 @@ Download [dhtlm.zip](https://github.com/demna63/dronehub-ethos-widgets/raw/main/
 | `AUX_CHANNELS` | `{ 5, 6, 7, 8 }` | DH Sticks-ში საჩვენებელი არხები |
 | `TIMER_WARN_S` / `TIMER_CRIT_S` | `180` / `240` | DH Timer ფერის ზღვრები (წამი) |
 
-- Home reset: DH GPS → configure → Reset.
-- Stats reset: DH Stats → configure → Reset (ავტომატურად arm-ზეც).
+- Home reset: DH GPS → configure → Reset (ETHOS). EdgeTX-ზე home ახლდება პულტის გადატვირთვით.
+- Stats reset: DH Stats → configure → Reset (ETHOS); ორივე პლატფორმაზე ავტომატურად arm-ზე.
 - Arm-ის ამოცნობა: Betaflight CRSF flight mode-ს `*` ერთვის disarmed-ზე.
 
 ## შენიშვნები
@@ -67,12 +90,16 @@ Download [dhtlm.zip](https://github.com/demna63/dronehub-ethos-widgets/raw/main/
 - Finder-ის ისარი north-up-ია: პულტმა არ იცის, საით დგახარ.
 - `preview/` სურათები გენერირებულია `tools/render_preview.py`-ით (mock ETHOS API, იგივე `main.lua`).
 
-## Preview-ს გენერაცია
+## Preview და build
 
 ```sh
 pip install lupa cairocffi
-python3 tools/render_preview.py scripts/dhtlm/main.lua preview
+python3 tools/render_preview.py scripts/dhtlm/main.lua preview   # ETHOS, Lua 5.4
+python3 tools/render_edgetx.py . preview                         # EdgeTX, Lua 5.2
+./tools/build_dist.sh                                            # dhtlm.zip + dhtlm-edgetx.zip
 ```
+
+ორივე რენდერერი რეალურ `main.lua`-ს უშვებს mock API-ზე — EdgeTX-ის ვერსია Lua 5.2-ზე, რომ თავსებადობა შემოწმდეს.
 
 ## License
 

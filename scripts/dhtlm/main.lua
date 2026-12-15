@@ -1,6 +1,8 @@
 --[[
-  DroneHub Telemetry for FrSky ETHOS (X20 / X20S, 800x480)          v0.4.1
+  DroneHub Telemetry for FrSky ETHOS (X20 / X20S, 800x480)          v0.5.0
+  and EdgeTX (TX16S, 480x272) through edgetx/SCRIPTS/DHTLM/edgetx.lua
   Stack: ExpressLRS (CRSF) + Betaflight
+  Lua 5.2 compatible (EdgeTX) and Lua 5.4 (ETHOS).
 
   Widgets (one script, four registrations):
     DH Main     flight mode, timer, cell/pack voltage, LQ/RSSI, home/alt/speed/sats
@@ -51,7 +53,7 @@ local CELL_CRIT      = 3.30  -- V/cell, red
 local LQ_WARN        = 70    -- %, amber below
 local LQ_CRIT        = 50    -- %, red below
 local HOME_MIN_SATS  = 6     -- sats required before home is locked
-local TRACK_MAX      = 300   -- track points kept (ring buffer)
+local TRACK_MAX      = (DH_PLATFORM == "edgetx") and 120 or 300  -- track ring buffer
 local TRACK_STEP_M   = 3     -- min movement before adding a point
 local TRACK_RECENT   = 40    -- newest points drawn bright
 local LINK_LOST_S    = 1.5   -- seconds without LQ before "LINK LOST"
@@ -106,6 +108,8 @@ local C = {
 ---------------------------------------------------------------------------
 
 local floor, max, min, abs = math.floor, math.max, math.min, math.abs
+--- Two-argument arctangent on Lua 5.2 (EdgeTX) and 5.4 (ETHOS).
+local atan2 = math.atan2 or math.atan
 
 local function clamp(v, lo, hi)
   if v < lo then return lo elseif v > hi then return hi end
@@ -199,10 +203,10 @@ local function distBearing(lat1, lon1, lat2, lon2)
   local p1, p2 = math.rad(lat1), math.rad(lat2)
   local dp, dl = p2 - p1, math.rad(lon2 - lon1)
   local a = math.sin(dp / 2) ^ 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ^ 2
-  local d = 2 * EARTH_R * math.atan(math.sqrt(a), math.sqrt(1 - a))
+  local d = 2 * EARTH_R * atan2(math.sqrt(a), math.sqrt(1 - a))
   local y = math.sin(dl) * math.cos(p2)
   local x = math.cos(p1) * math.sin(p2) - math.sin(p1) * math.cos(p2) * math.cos(dl)
-  return d, (math.deg(math.atan(y, x)) + 360) % 360
+  return d, (math.deg(atan2(y, x)) + 360) % 360
 end
 
 --- East/north offset (m) from home; equirectangular is exact enough at FPV ranges.
@@ -250,7 +254,7 @@ local function addTrackPoint(e, n)
   if last then
     local de, dn = e - last[1], n - last[2]
     if de * de + dn * dn < TRACK_STEP_M * TRACK_STEP_M then return end
-    S.course = (math.deg(math.atan(de, dn)) + 360) % 360
+    S.course = (math.deg(atan2(de, dn)) + 360) % 360
   end
   S.trackHead = S.trackHead % TRACK_MAX + 1
   S.track[S.trackHead] = { e, n }
@@ -383,6 +387,21 @@ local function tsize(s, f)
   return lcd.getTextSize(s)
 end
 
+local FIT_ORDER = { "FONT_XXL", "FONT_XL", "FONT_L", "FONT_STD", "FONT_S", "FONT_XS" }
+
+--- Largest font, no bigger than `f`, whose rendering of `s` fits `maxW`.
+local function fitFont(s, maxW, f)
+  local started = false
+  for _, name in ipairs(FIT_ORDER) do
+    if name == f then started = true end
+    if started and tsize(s, name) <= maxW then return name end
+  end
+  return "FONT_XS"
+end
+
+--- Small zones (e.g. EdgeTX 2x2 on a TX16S) switch widgets to compact layouts.
+local function isCompact(H) return H < 160 end
+
 local function text(x, y, s, f, col, flags)
   lcd.font(font(f))
   lcd.color(col or C.text)
@@ -440,7 +459,7 @@ local function fmtTime(sec)
   if not sec then return "--:--" end
   local neg = sec < 0
   sec = abs(floor(sec))
-  return string.format("%s%02d:%02d", neg and "-" or "", sec // 60, sec % 60)
+  return string.format("%s%02d:%02d", neg and "-" or "", floor(sec / 60), sec % 60)
 end
 
 local DIRS = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }
@@ -466,9 +485,53 @@ end
 -- DH Main
 ---------------------------------------------------------------------------
 
+local function mainCompact(W, H)
+  local p = max(4, floor(W * 0.02))
+  local _, xh = tsize("A", "FONT_XS")
+  -- Header: mode pill + link dot, timer right
+  local fm = S.fm and tostring(S.fm) or "NO MODE"
+  local pw, ph = pill(p, p, fm, "FONT_XS", S.fm and C.accent or C.card2, S.fm and C.onAcc or C.sub)
+  circle(p + pw + 8, p + ph / 2, 3, S.link and C.ok or C.crit, true)
+  local ts = fmtTime(timerValue())
+  text(W - p, p - 2, ts, fitFont(ts, W * 0.4, "FONT_L"), C.text, RIGHTA)
+
+  -- Middle: cell voltage and LQ, each with a sub line
+  local footH = xh * 2 + 6
+  local my = p + ph + 4
+  local mh = H - my - footH - p
+  local half = (W - 3 * p) / 2
+  local vs = S.cellV and string.format("%.2fV", S.cellV) or "-.--V"
+  local qs = (S.link and S.rqly) and (int(S.rqly) .. "%") or "--%"
+  local f1 = fitFont(vs, half, "FONT_XL")
+  local _, vh = tsize(vs, f1)
+  local vy = my + (mh - vh - xh) / 2
+  text(p, vy, vs, f1, cellColor(S.cellV))
+  label(p, vy + vh, (S.cells > 0 and (S.cells .. "S  ") or "") ..
+    (S.volt and string.format("%.1fV", S.volt) or "--") .. (S.pct and ("  " .. int(S.pct) .. "%") or ""))
+  local lx = 2 * p + half
+  text(lx, vy, qs, fitFont(qs, half, "FONT_XL"), lqColor(S.link and S.rqly or nil))
+  label(lx, vy + vh, "LQ  " .. (S.link and S.rssi and (int(S.rssi) .. " dBm") or "--"))
+
+  -- Footer: four compact stats
+  local fy = H - p - footH
+  card(p, fy, W - 2 * p, footH)
+  local stats = {
+    { "HOME", fmtDist(S.dist) }, { "ALT", S.alt and (int(S.alt) .. "m") or "--" },
+    { "SPD", S.gspd and int(S.gspd) or "--" }, { "SATS", S.sats and int(S.sats) or "--" },
+  }
+  local sw = (W - 2 * p) / 4
+  for i, st in ipairs(stats) do
+    local sx = p + sw * (i - 1) + sw / 2
+    label(sx, fy + 2, st[1], CENTER)
+    label(sx, fy + 2 + xh, st[2], CENTER, C.text)
+  end
+  if not S.link then lostStrip(W, my + mh / 2) end
+end
+
 local function mainPaint()
   local W, H = lcd.getWindowSize()
   rect(0, 0, W, H, C.bg)
+  if isCompact(H) then return mainCompact(W, H) end
   local p = max(6, floor(W * 0.022))
 
   -- Header: flight mode pill, link dot, timer
@@ -587,6 +650,12 @@ local function battPaint()
 
   local _, sh = tsize("0", "FONT_STD")
   local rx = floor(W * 0.62)
+  if isCompact(H) then
+    local sy2 = ry + (H - p - ry - 2 * lh) / 2
+    label(rx, sy2, S.volt and string.format("%.1f V", S.volt) or "-- V", 0, C.text)
+    label(rx, sy2 + lh, S.capa and (int(S.capa) .. " mAh") or "-- mAh", 0, C.text)
+    return
+  end
   local blockH = 2 * (lh + sh) + 6
   local sy = ry + (H - p - ry - blockH) / 2
   line(rx - p, ry + 4, rx - p, H - p - 4, C.line)
@@ -676,26 +745,32 @@ local function gpsPaint()
     S.home and C.card2 or C.critBg, S.home and C.accent or C.crit)
 
   local y = p + ph * 1.6 + p
+  local compact = isCompact(H)
+  local df = fitFont(fmtDist(S.dist), iw, compact and "FONT_L" or "FONT_XL")
   label(ix, y, "DISTANCE")
-  local _, dh = tsize("0", "FONT_XL")
-  text(ix, y + ph, fmtDist(S.dist), "FONT_XL", C.text)
+  local _, dh = tsize("0", df)
+  text(ix, y + ph, fmtDist(S.dist), df, C.text)
   y = y + ph + dh + p * 0.5
+  if not compact then
   label(ix, y, "BEARING")
   text(ix, y + ph, S.brg and (int(S.brg) .. " " .. compass(S.brg)) or "--", "FONT_STD", C.text)
   label(ix + iw / 2, y, "SATS")
   text(ix + iw / 2, y + ph, S.sats and int(S.sats) or "--", "FONT_STD",
     (S.sats and S.sats >= HOME_MIN_SATS) and C.text or C.warn)
+  end
 
   -- Position card; turns red on link loss so the last fix is unmissable
   local _, sh = tsize("0", "FONT_STD")
+  local cf = compact and "FONT_XS" or "FONT_STD"
+  if compact then sh = ph end
   local chh = ph + sh * 2 + p * 1.6
   local cy0 = H - p - chh
   local lost = not S.link and S.lastFix ~= nil
   card(ix, cy0, iw, chh, lost and C.crit or C.card)
   label(ix + p * 0.8, cy0 + p * 0.6, lost and "LAST FIX" or "POSITION", 0, lost and C.text or C.sub)
   local fix = S.lastFix
-  text(ix + p * 0.8, cy0 + p * 0.6 + ph, fix and string.format("%.6f", fix.lat) or "--", "FONT_STD", C.text)
-  text(ix + p * 0.8, cy0 + p * 0.6 + ph + sh, fix and string.format("%.6f", fix.lon) or "--", "FONT_STD", C.text)
+  text(ix + p * 0.8, cy0 + p * 0.6 + ph, fix and string.format("%.6f", fix.lat) or "--", cf, C.text)
+  text(ix + p * 0.8, cy0 + p * 0.6 + ph + sh, fix and string.format("%.6f", fix.lon) or "--", cf, C.text)
 end
 
 local function gpsConfigure()
@@ -809,27 +884,22 @@ local function header(W, p, title, right, rightCol)
   return p + lh
 end
 
-local FIT_ORDER = { "FONT_XXL", "FONT_XL", "FONT_L", "FONT_STD", "FONT_S", "FONT_XS" }
-
---- Largest font, no bigger than `f`, whose rendering of `s` fits `maxW`.
-local function fitFont(s, maxW, f)
-  local started = false
-  for _, name in ipairs(FIT_ORDER) do
-    if name == f then started = true end
-    if started and tsize(s, name) <= maxW then return name end
-  end
-  return "FONT_XS"
-end
-
 --- Card with a caption and a value; value font shrinks to fit the card.
+local SHORT_CAP = {
+  ["CURRENT"] = "CURR", ["POWER"] = "PWR", ["MAX DIST"] = "DIST", ["MAX ALT"] = "ALT",
+  ["MAX SPEED"] = "SPD", ["MIN CELL"] = "CELL", ["MIN LQ"] = "LQ", ["MAX CURR"] = "CURR",
+}
+
 local function statCell(x, y, w, h, cap, val, col, f)
   card(x, y, w, h)
-  f = fitFont(val, w - 20, f or "FONT_L")
+  local ip = w < 90 and 4 or 10
+  if tsize(cap, "FONT_XS") > w - 2 * ip and SHORT_CAP[cap] then cap = SHORT_CAP[cap] end
+  f = fitFont(val, w - 2 * ip, f or "FONT_L")
   local _, lh = tsize("A", "FONT_XS")
   local _, vh = tsize("0", f)
   local ty = y + (h - lh - vh) / 2
-  label(x + 10, ty, cap)
-  text(x + 10, ty + lh, val, f, col or C.text)
+  label(x + ip, ty, cap)
+  text(x + ip, ty + lh, val, f, col or C.text)
 end
 
 --- Line graph of a ring buffer, right-aligned (newest at the right edge).
@@ -880,6 +950,15 @@ local function linkPaint()
   local gx = floor(W * 0.46)
   local gw = (W - gx - p - 6) / 2
   local gh = (topH - 6) / 2
+  if gw < 60 or isCompact(H) then
+    local _, lh2 = tsize("A", "FONT_XS")
+    local lines = {
+      "RSS " .. ((S.link and S.rssi) and int(S.rssi) or "--") .. " / " .. ((S.link and S.rssi2) and int(S.rssi2) or "--"),
+      "SNR " .. ((S.link and S.snr) and int(S.snr) or "--") .. "  ANT " .. ((S.link and S.ant) and int(S.ant + 1) or "--"),
+    }
+    local ly = topY + (topH - lh2 * #lines) / 2
+    for i, l in ipairs(lines) do label(W - p, ly + (i - 1) * lh2, l, RIGHTA, C.text) end
+  else
   local cells = {
     { "RSS1", fmtOr(S.link and S.rssi, "%.0f") },
     { "RSS2", fmtOr(S.link and S.rssi2, "%.0f") },
@@ -890,6 +969,7 @@ local function linkPaint()
     local cx = gx + ((i - 1) % 2) * (gw + 6)
     local cy = topY + floor((i - 1) / 2) * (gh + 6)
     statCell(cx, cy, gw, gh, c[1], c[2], C.text, "FONT_STD")
+  end
   end
 
   local gy = topY + topH + p * 0.6
@@ -1026,9 +1106,13 @@ local function finderPaint()
   local _, lh = tsize("A", "FONT_XS")
   local _, xl = tsize("0", "FONT_XL")
   local y = p + lh * 1.6 + p
+  local compact = isCompact(H)
+  local dfont = fitFont(fmtDist(d), iw, compact and "FONT_L" or "FONT_XL")
+  _, xl = tsize("0", dfont)
   label(ix, y, "DISTANCE")
-  text(ix, y + lh, fmtDist(d), fitFont(fmtDist(d), iw, "FONT_XL"), C.text)
+  text(ix, y + lh, fmtDist(d), dfont, C.text)
   y = y + lh + xl + p * 0.4
+  if not compact then
   label(ix, y, "BEARING")
   local bs = b and (int(b) .. " " .. compass(b)) or "--"
   text(ix, y + lh, bs, fitFont(bs, iw * 0.52, "FONT_STD"), C.text)
@@ -1044,13 +1128,15 @@ local function finderPaint()
   end
   label(ix + iw * 0.55, y, lost and "LOST FOR" or "SIGNAL")
   text(ix + iw * 0.55, y + lh, ts, fitFont(ts, iw * 0.45, "FONT_STD"), tc)
+  end
 
-  local _, sh = tsize("0", "FONT_STD")
+  local cf = compact and "FONT_XS" or "FONT_STD"
+  local _, sh = tsize("0", cf)
   local by = H - p - (lh + sh * 2 + p * 1.2)
   card(ix, by, iw, H - p - by, lost and C.crit or C.card)
   label(ix + p * 0.8, by + p * 0.5, "LAST FIX", 0, lost and C.text or C.sub)
-  text(ix + p * 0.8, by + p * 0.5 + lh, fix and string.format("%.6f", fix.lat) or "--", "FONT_STD", C.text)
-  text(ix + p * 0.8, by + p * 0.5 + lh + sh, fix and string.format("%.6f", fix.lon) or "--", "FONT_STD", C.text)
+  text(ix + p * 0.8, by + p * 0.5 + lh, fix and string.format("%.6f", fix.lat) or "--", cf, C.text)
+  text(ix + p * 0.8, by + p * 0.5 + lh + sh, fix and string.format("%.6f", fix.lon) or "--", cf, C.text)
 end
 
 ---------------------------------------------------------------------------
@@ -1073,12 +1159,12 @@ local function headingPaint()
   text(W / 2, ry, hs, "FONT_XXL", C.text, CENTER)
 
   -- Tape: +-45 deg visible
+  local _, lh = tsize("A", "FONT_XS")
   local ty = ry + xh + p * 0.6
-  local th = max(40, floor((H - ty - p) * 0.6))
+  local th = isCompact(H) and max(24, floor(H - ty - p - lh - 6)) or max(40, floor((H - ty - p) * 0.6))
   card(p, ty, W - 2 * p, th)
   local cx = W / 2
   local ppd = (W - 2 * p) / 90
-  local _, lh = tsize("A", "FONT_XS")
   if hd then
     local start = floor((hd - 50) / 5) * 5
     for d = start, start + 100, 5 do
@@ -1105,6 +1191,15 @@ local function headingPaint()
 
   -- Home direction text
   local by = ty + th + p * 0.6
+  if isCompact(H) then
+    if hd and S.brg then
+      local rel = ((((S.brg + 180) % 360) - hd + 540) % 360) - 180
+      local dir = abs(rel) < 5 and "AHEAD" or (rel < 0 and ("L " .. int(-rel)) or ("R " .. int(rel)))
+      label(p, H - p - lh, "HOME " .. dir, 0, C.text)
+      label(W - p, H - p - lh, fmtDist(S.dist), RIGHTA, C.text)
+    end
+    return
+  end
   if hd and S.brg then
     local rel = ((((S.brg + 180) % 360) - hd + 540) % 360) - 180
     local dir = abs(rel) < 5 and "AHEAD" or (rel < 0 and ("LEFT " .. int(-rel)) or ("RIGHT " .. int(rel)))
