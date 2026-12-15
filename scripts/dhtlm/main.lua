@@ -1,5 +1,5 @@
 --[[
-  DroneHub Telemetry for FrSky ETHOS (X20 / X20S, 800x480)          v0.5.0
+  DroneHub RC Widgets — telemetry for FrSky ETHOS (X20 / X20S, 800x480)          v0.5.0
   and EdgeTX (TX16S, 480x272) through edgetx/SCRIPTS/DHTLM/edgetx.lua
   Stack: ExpressLRS (CRSF) + Betaflight
   Lua 5.2 compatible (EdgeTX) and Lua 5.4 (ETHOS).

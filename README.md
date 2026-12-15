@@ -1,11 +1,18 @@
-# DroneHub ETHOS Widgets
+# DroneHub RC Widgets
 
-ტელემეტრიის ვიჯეტები FrSky ETHOS-ისთვის (X20 / X20S, 800×480) და EdgeTX-ისთვის (RadioMaster TX16S, 480×272) — ExpressLRS (CRSF) + Betaflight.
-Telemetry widgets for FrSky ETHOS (X20 / X20S) and EdgeTX (TX16S) with ExpressLRS and Betaflight.
+ტელემეტრიის ვიჯეტები RC პულტებისთვის — ExpressLRS (CRSF) + Betaflight. ერთი კოდი, რამდენიმე პულტი.
+Telemetry widgets for RC radios with ExpressLRS and Betaflight. One codebase, multiple radios.
+
+| პულტი | firmware | ეკრანი | სტატუსი |
+|---|---|---|---|
+| FrSky X20 / X20S | ETHOS | 800×480 | ✓ |
+| RadioMaster TX16S MK1 / MK2 | EdgeTX 2.9+ | 480×272 | ✓ |
+| RadioMaster TX16S MK3 | EdgeTX 3.0+ | 800×480 | ✓ |
+| სხვა მოდელები | — | — | იგეგმება |
 
 **ჩამოტვირთვა / Download:**
-- FrSky X20 / X20S (ETHOS): [dhtlm.zip](https://github.com/demna63/dronehub-ethos-widgets/raw/main/dhtlm.zip)
-- RadioMaster TX16S MK1 / MK2 / MK3 (EdgeTX): [dhtlm-edgetx.zip](https://github.com/demna63/dronehub-ethos-widgets/raw/main/dhtlm-edgetx.zip)
+- FrSky X20 / X20S (ETHOS): [dhtlm.zip](https://github.com/demna63/dronehub-rc-widgets/raw/main/dhtlm.zip)
+- RadioMaster TX16S MK1 / MK2 / MK3 (EdgeTX): [dhtlm-edgetx.zip](https://github.com/demna63/dronehub-rc-widgets/raw/main/dhtlm-edgetx.zip)
 
 ![Main screen](preview/screen_flying.png)
 
@@ -33,7 +40,7 @@ Telemetry widgets for FrSky ETHOS (X20 / X20S) and EdgeTX (TX16S) with ExpressLR
 
 ## ინსტალაცია — X20 / X20S (ETHOS)
 
-1. ჩამოტვირთე [dhtlm.zip](https://github.com/demna63/dronehub-ethos-widgets/raw/main/dhtlm.zip) და გახსენი.
+1. ჩამოტვირთე [dhtlm.zip](https://github.com/demna63/dronehub-rc-widgets/raw/main/dhtlm.zip) და გახსენი.
 2. პულტი მიაერთე USB-ით და აირჩიე **Ethos Suite** რეჟიმი.
 3. `dhtlm` ფოლდერი ჩააკოპირე SD ბარათის `scripts/` ფოლდერში → `scripts/dhtlm/main.lua`.
 4. დისკი eject, პულტი გადატვირთე.
@@ -44,7 +51,7 @@ Telemetry widgets for FrSky ETHOS (X20 / X20S) and EdgeTX (TX16S) with ExpressLR
 
 ![TX16S 2x2](preview/tx16s_grid.png)
 
-1. ჩამოტვირთე [dhtlm-edgetx.zip](https://github.com/demna63/dronehub-ethos-widgets/raw/main/dhtlm-edgetx.zip) და გახსენი.
+1. ჩამოტვირთე [dhtlm-edgetx.zip](https://github.com/demna63/dronehub-rc-widgets/raw/main/dhtlm-edgetx.zip) და გახსენი.
 2. პულტი მიაერთე USB-ით → **USB Storage (SD)**.
 3. `SCRIPTS` და `WIDGETS` ფოლდერები ჩააკოპირე SD ბარათის ძირში (არსებულ ფოლდერებს შეუერთდება).
 4. დისკი eject, პულტი გადატვირთე.
@@ -74,8 +81,8 @@ TX16S-ზე იგივე 11 ვიჯეტია, იგივე კოდ
 
 ### Install (English)
 
-- **ETHOS (X20/X20S):** download [dhtlm.zip](https://github.com/demna63/dronehub-ethos-widgets/raw/main/dhtlm.zip), copy the `dhtlm` folder to `scripts/` on the SD card, restart the radio, discover telemetry sensors, then add the `DH …` widgets.
-- **EdgeTX (TX16S):** download [dhtlm-edgetx.zip](https://github.com/demna63/dronehub-ethos-widgets/raw/main/dhtlm-edgetx.zip), copy `SCRIPTS` and `WIDGETS` to the SD card root, restart, discover sensors, add the `DH …` widgets. EdgeTX 2.9+ recommended.
+- **ETHOS (X20/X20S):** download [dhtlm.zip](https://github.com/demna63/dronehub-rc-widgets/raw/main/dhtlm.zip), copy the `dhtlm` folder to `scripts/` on the SD card, restart the radio, discover telemetry sensors, then add the `DH …` widgets.
+- **EdgeTX (TX16S):** download [dhtlm-edgetx.zip](https://github.com/demna63/dronehub-rc-widgets/raw/main/dhtlm-edgetx.zip), copy `SCRIPTS` and `WIDGETS` to the SD card root, restart, discover sensors, add the `DH …` widgets. EdgeTX 2.9+ recommended.
 
 ## კონფიგურაცია
 
