@@ -3,7 +3,7 @@
 ტელემეტრიის ვიჯეტები FrSky ETHOS-ისთვის (X20 / X20S, 800×480) — ExpressLRS (CRSF) + Betaflight.
 Telemetry widgets for FrSky ETHOS radios (X20 / X20S) with ExpressLRS and Betaflight.
 
-**ჩამოტვირთვა / Download:** [dhtlm.zip](https://github.com/demna63/dronehub-ethos-widgets/releases/latest/download/dhtlm.zip)
+**ჩამოტვირთვა / Download:** [dhtlm.zip](https://github.com/demna63/dronehub-ethos-widgets/raw/main/dhtlm.zip)
 
 ![Main screen](preview/screen_flying.png)
 
@@ -31,7 +31,7 @@ Telemetry widgets for FrSky ETHOS radios (X20 / X20S) with ExpressLRS and Betafl
 
 ## ინსტალაცია
 
-1. ჩამოტვირთე [dhtlm.zip](https://github.com/demna63/dronehub-ethos-widgets/releases/latest/download/dhtlm.zip) და გახსენი.
+1. ჩამოტვირთე [dhtlm.zip](https://github.com/demna63/dronehub-ethos-widgets/raw/main/dhtlm.zip) და გახსენი.
 2. პულტი მიაერთე USB-ით და აირჩიე **Ethos Suite** რეჟიმი.
 3. `dhtlm` ფოლდერი ჩააკოპირე SD ბარათის `scripts/` ფოლდერში → `scripts/dhtlm/main.lua`.
 4. დისკი eject, პულტი გადატვირთე.
@@ -40,7 +40,7 @@ Telemetry widgets for FrSky ETHOS radios (X20 / X20S) with ExpressLRS and Betafl
 
 ### Install (English)
 
-Download [dhtlm.zip](https://github.com/demna63/dronehub-ethos-widgets/releases/latest/download/dhtlm.zip), copy the `dhtlm` folder to `scripts/` on the radio SD card, restart the radio, discover telemetry sensors, then add the `DH …` widgets to any screen layout.
+Download [dhtlm.zip](https://github.com/demna63/dronehub-ethos-widgets/raw/main/dhtlm.zip), copy the `dhtlm` folder to `scripts/` on the radio SD card, restart the radio, discover telemetry sensors, then add the `DH …` widgets to any screen layout.
 
 ## კონფიგურაცია
 
