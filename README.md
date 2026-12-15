@@ -8,11 +8,13 @@ Telemetry widgets for RC radios with ExpressLRS and Betaflight. One codebase, mu
 | FrSky X20 / X20S | ETHOS | 800×480 | ✓ |
 | RadioMaster TX16S MK1 / MK2 | EdgeTX 2.9+ | 480×272 | ✓ |
 | RadioMaster TX16S MK3 | EdgeTX 3.0+ | 800×480 | ✓ |
+| RadioMaster Pocket და სხვა 128×64 (Zorro, Boxer, TX12…) | EdgeTX | 128×64 მონოქრომი | ✓ |
 | სხვა მოდელები | — | — | იგეგმება |
 
 **ჩამოტვირთვა / Download:**
 - FrSky X20 / X20S (ETHOS): [dhtlm.zip](https://github.com/demna63/dronehub-rc-widgets/raw/main/dhtlm.zip)
 - RadioMaster TX16S MK1 / MK2 / MK3 (EdgeTX): [dhtlm-edgetx.zip](https://github.com/demna63/dronehub-rc-widgets/raw/main/dhtlm-edgetx.zip)
+- RadioMaster Pocket და სხვა 128×64 (EdgeTX): [dhtlm-bw.zip](https://github.com/demna63/dronehub-rc-widgets/raw/main/dhtlm-bw.zip)
 
 ![Main screen](preview/screen_flying.png)
 
@@ -79,9 +81,21 @@ TX16S-ზე იგივე 11 ვიჯეტია, იგივე კოდ
 ![TX16S MK3 2x2](preview/tx16s_mk3_grid.png)
 ![TX16S MK3 extra](preview/tx16s_mk3_extra.png)
 
+## ინსტალაცია — RadioMaster Pocket (128×64)
+
+მონოქრომ პულტებს ვიჯეტები არ აქვს, ამიტომ აქ ერთი telemetry სკრიპტია 6 გვერდით: MAIN, HORIZON, GPS, LINK, STATS, STICKS.
+
+![Pocket](preview/bw_all.png)
+
+1. ჩამოტვირთე [dhtlm-bw.zip](https://github.com/demna63/dronehub-rc-widgets/raw/main/dhtlm-bw.zip), `SCRIPTS` ფოლდერი ჩააკოპირე SD ბარათის ძირში → `SCRIPTS/TELEMETRY/dhub.lua`.
+2. **Model → Display → Screen 1 → Script → dhub**.
+3. მთავარ ეკრანზე **TELE** ღილაკი ხსნის; scroll wheel ცვლის გვერდებს.
+4. GPS ან STATS გვერდზე ხანგრძლივი **ENTER** — home / stats reset.
+
 ### Install (English)
 
 - **ETHOS (X20/X20S):** download [dhtlm.zip](https://github.com/demna63/dronehub-rc-widgets/raw/main/dhtlm.zip), copy the `dhtlm` folder to `scripts/` on the SD card, restart the radio, discover telemetry sensors, then add the `DH …` widgets.
+- **EdgeTX 128x64 (Pocket, Zorro, Boxer, TX12):** download [dhtlm-bw.zip](https://github.com/demna63/dronehub-rc-widgets/raw/main/dhtlm-bw.zip), copy `SCRIPTS` to the SD card root, then Model > Display > Screen 1 > Script > `dhub`. Scroll to switch pages.
 - **EdgeTX (TX16S):** download [dhtlm-edgetx.zip](https://github.com/demna63/dronehub-rc-widgets/raw/main/dhtlm-edgetx.zip), copy `SCRIPTS` and `WIDGETS` to the SD card root, restart, discover sensors, add the `DH …` widgets. EdgeTX 2.9+ recommended.
 
 ## კონფიგურაცია
@@ -116,7 +130,8 @@ pip install lupa cairocffi
 python3 tools/render_preview.py scripts/dhtlm/main.lua preview   # ETHOS, Lua 5.4
 python3 tools/render_edgetx.py . preview                         # EdgeTX MK1/MK2, Lua 5.2
 python3 tools/render_edgetx.py . preview mk3                     # EdgeTX MK3 800x480
-./tools/build_dist.sh                                            # dhtlm.zip + dhtlm-edgetx.zip
+python3 tools/render_bw.py . preview                             # EdgeTX 128x64 (Pocket)
+./tools/build_dist.sh                                            # dhtlm.zip, dhtlm-edgetx.zip, dhtlm-bw.zip
 ```
 
 ორივე რენდერერი რეალურ `main.lua`-ს უშვებს mock API-ზე — EdgeTX-ის ვერსია Lua 5.2-ზე, რომ თავსებადობა შემოწმდეს.
