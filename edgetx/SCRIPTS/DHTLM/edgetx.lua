@@ -1,5 +1,5 @@
 --[[
-  DroneHub widgets on EdgeTX (RadioMaster TX16S and other 480x272 colour radios)
+  DroneHub widgets on EdgeTX (RadioMaster TX16S MK1/MK2 480x272, MK3 800x480)
 
   Runs the same widget code as the ETHOS version (SCRIPTS/DHTLM/main.lua)
   through a thin ETHOS-API shim, so both radios share one source of truth.

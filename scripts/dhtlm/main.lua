@@ -1,10 +1,10 @@
 --[[
-  DroneHub RC Widgets — telemetry for FrSky ETHOS (X20 / X20S, 800x480)          v0.5.0
-  and EdgeTX (TX16S, 480x272) through edgetx/SCRIPTS/DHTLM/edgetx.lua
+  DroneHub RC Widgets — telemetry for FrSky ETHOS (X20 / X20S, 800x480)          v0.6.1
+  and EdgeTX (TX16S MK1/MK2 480x272, MK3 800x480) through edgetx/SCRIPTS/DHTLM/edgetx.lua
   Stack: ExpressLRS (CRSF) + Betaflight
   Lua 5.2 compatible (EdgeTX) and Lua 5.4 (ETHOS).
 
-  Widgets (one script, four registrations):
+  Widgets (one script, eleven registrations):
     DH Main     flight mode, timer, cell/pack voltage, LQ/RSSI, home/alt/speed/sats
     DH Battery  battery gauge, cell + pack voltage, %, mAh
     DH GPS      radar with compass, track and course; last fix on link loss
@@ -289,7 +289,12 @@ local function update(now)
 
   S.rssi, S.capa = value("rssi"), value("capa")
   S.sats, S.gspd, S.alt = value("sats"), value("gspd"), value("alt")
-  S.pitch, S.roll = attitudeDeg("ptch"), attitudeDeg("roll")
+  -- Hold the last attitude once LQ is gone: sources go nil on link loss, and
+  -- DH Horizon promises "attitude frozen at last value".
+  local pitch, roll = attitudeDeg("ptch"), attitudeDeg("roll")
+  local live = S.rqly ~= nil and S.rqly > 0
+  if live or pitch ~= nil then S.pitch = pitch end
+  if live or roll ~= nil then S.roll = roll end
   S.fm = src.fm and (call(src.fm, "stringValue") or call(src.fm, "value")) or nil
   if type(S.fm) == "number" then S.fm = nil end
   if S.fm then S.fm = tostring(S.fm) end
@@ -751,8 +756,14 @@ local function gpsPaint()
   local need = y + (ph + xl0 + p * 0.5) + (ph + sh0 + p) + (ph + sh0 * 2 + p * 1.6) + p
   local compact = isCompact(H) or need > H
   local df = fitFont(fmtDist(S.dist), iw, compact and "FONT_L" or "FONT_XL")
-  label(ix, y, "DISTANCE")
   local _, dh = tsize("0", df)
+  -- Position card height; the caption is dropped where it would push the
+  -- distance under the card (2x2 on a 480x272 screen).
+  local cf = isCompact(H) and "FONT_XS" or "FONT_STD"
+  local sh = isCompact(H) and ph or sh0
+  local chh = ph + sh * 2 + p * 1.6
+  local cy0 = H - p - chh
+  if y + ph + dh <= cy0 then label(ix, y, "DISTANCE") else y = y - ph end
   text(ix, y + ph, fmtDist(S.dist), df, C.text)
   y = y + ph + dh + p * 0.5
   if not compact then
@@ -764,11 +775,6 @@ local function gpsPaint()
   end
 
   -- Position card; turns red on link loss so the last fix is unmissable
-  local _, sh = tsize("0", "FONT_STD")
-  local cf = isCompact(H) and "FONT_XS" or "FONT_STD"
-  if isCompact(H) then sh = ph end
-  local chh = ph + sh * 2 + p * 1.6
-  local cy0 = H - p - chh
   local lost = not S.link and S.lastFix ~= nil
   card(ix, cy0, iw, chh, lost and C.crit or C.card)
   label(ix + p * 0.8, cy0 + p * 0.6, lost and "LAST FIX" or "POSITION", 0, lost and C.text or C.sub)
@@ -1116,7 +1122,11 @@ local function finderPaint()
   local compact = isCompact(H) or need > H
   local dfont = fitFont(fmtDist(d), iw, compact and "FONT_L" or "FONT_XL")
   _, xl = tsize("0", dfont)
-  label(ix, y, "DISTANCE")
+  -- As in DH GPS: drop the caption where the distance would hit the fix card.
+  local cf = isCompact(H) and "FONT_XS" or "FONT_STD"
+  local _, sh = tsize("0", cf)
+  local by = H - p - (lh + sh * 2 + p * 1.2)
+  if y + lh + xl <= by then label(ix, y, "DISTANCE") else y = y - lh end
   text(ix, y + lh, fmtDist(d), dfont, C.text)
   y = y + lh + xl + p * 0.4
   if not compact then
@@ -1137,9 +1147,6 @@ local function finderPaint()
   text(ix + iw * 0.55, y + lh, ts, fitFont(ts, iw * 0.45, "FONT_STD"), tc)
   end
 
-  local cf = isCompact(H) and "FONT_XS" or "FONT_STD"
-  local _, sh = tsize("0", cf)
-  local by = H - p - (lh + sh * 2 + p * 1.2)
   card(ix, by, iw, H - p - by, lost and C.crit or C.card)
   label(ix + p * 0.8, by + p * 0.5, "LAST FIX", 0, lost and C.text or C.sub)
   text(ix + p * 0.8, by + p * 0.5 + lh, fix and string.format("%.6f", fix.lat) or "--", cf, C.text)

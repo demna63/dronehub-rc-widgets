@@ -1,7 +1,7 @@
 """Render the 128x64 monochrome telemetry script (edgetx-bw) under Lua 5.2.
 
 Usage: python3 tools/render_bw.py <repo_root> <out_dir>
-Produces bw_page1..6.png and bw_linklost.png (5x scaled LCD look).
+Produces bw_page1..6.png, bw_linklost.png (5x scaled LCD look) and bw_all.png.
 Requires: pip install lupa pillow (DejaVu Sans Mono font)
 """
 import math
@@ -172,6 +172,15 @@ def main(root, out_dir):
     tick(3)
     script["run"](0)
     save("bw_linklost.png")
+
+    # Contact sheet for the README: two columns, link-lost screen last.
+    shots = [Image.open(out / f"bw_page{i}.png") for i in range(1, 7)]
+    shots.append(Image.open(out / "bw_linklost.png"))
+    w, h = shots[0].size
+    sheet = Image.new("RGB", (w * 2, h * ((len(shots) + 1) // 2)), (24, 26, 30))
+    for i, shot in enumerate(shots):
+        sheet.paste(shot, (i % 2 * w, i // 2 * h))
+    sheet.save(out / "bw_all.png")
     print("rendered", sorted(x.name for x in out.glob("bw_*.png")))
 
 

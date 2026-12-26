@@ -1,7 +1,7 @@
 --[[
   DroneHub RC Widgets: telemetry screens for EdgeTX 128x64 monochrome radios
   (RadioMaster Pocket, Zorro, Boxer, TX12, Jumper T-Lite ...)
-  Stack: ExpressLRS (CRSF) + Betaflight                               v0.6.0
+  Stack: ExpressLRS (CRSF) + Betaflight                               v0.6.1
 
   Monochrome radios have no widgets, so this is one telemetry script with
   six pages. Same data and thresholds as the colour widgets, redrawn for
@@ -249,8 +249,8 @@ local function cellFlags(v) return (v and v <= CELL_WARN) and BLINK or 0 end
 
 local function lostBox()
   if S.link then return end
-  lcd.drawFilledRectangle(28, 26, 72, 13, ERASE)
-  lcd.drawRectangle(28, 26, 72, 13)
+  lcd.drawFilledRectangle(23, 25, 82, 17, ERASE)
+  lcd.drawRectangle(23, 25, 82, 17)
   center(64, 28, "LINK LOST", MIDSIZE + BLINK)
 end
 
