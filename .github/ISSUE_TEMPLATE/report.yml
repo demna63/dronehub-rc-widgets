@@ -1,0 +1,29 @@
+name: ხარვეზი ან ტესტის შედეგი / Problem or test result
+description: რაღაც არ მუშაობს, ან გატესტე შენს პულტზე / Something does not work, or you tested it on your radio
+body:
+  - type: dropdown
+    id: radio
+    attributes:
+      label: პულტი / Radio
+      options: [FrSky X20 / X20S, TX16S MK1 / MK2, TX16S MK3, RadioMaster Pocket, Zorro, Boxer, TX12, სხვა / Other]
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: პულტის firmware / Radio firmware
+      description: მაგ. / for example EdgeTX 2.11.3, ETHOS 1.6
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ვიჯეტების ვერსია / Widgets version
+      description: წერია Lua ფაილის თავში / At the top of the Lua file, for example v0.6.1
+  - type: textarea
+    id: what
+    attributes:
+      label: რა მოხდა / What happened
+      description: სასურველია ეკრანის ფოტო. კოორდინატები დაფარე, თუ არ გინდა რომ გამოჩნდეს / A photo of the screen helps. Cover the coordinates if you do not want to share them
+    validations:
+      required: true
