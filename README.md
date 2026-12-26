@@ -11,12 +11,12 @@
 
 | პულტი | ეკრანი | firmware | ფაილი | სტატუსი |
 |---|---|---|---|---|
-| FrSky X20 / X20S | 800×480 | ETHOS | [**dhtlm.zip**](https://github.com/demna63/dronehub-rc-widgets/raw/main/dhtlm.zip) · [ინსტალაცია](#ethos) | ✓ |
-| RadioMaster TX16S MK1 / MK2 | 480×272 | EdgeTX 2.9+ | [**dhtlm-edgetx.zip**](https://github.com/demna63/dronehub-rc-widgets/raw/main/dhtlm-edgetx.zip) · [ინსტალაცია](#tx16s) | ✓ |
-| RadioMaster TX16S MK3 | 800×480 | EdgeTX 3.0+ | [**dhtlm-edgetx.zip**](https://github.com/demna63/dronehub-rc-widgets/raw/main/dhtlm-edgetx.zip) · [ინსტალაცია](#tx16s) | ✓ |
+| FrSky X20 / X20S | 800×480 | ETHOS | [**dhtlm.zip**](https://github.com/demna63/dronehub-rc-widgets/raw/main/dhtlm.zip) · [ინსტალაცია](#ethos) | ✓ გატესტილია |
+| RadioMaster TX16S MK1 / MK2 | 480×272 | EdgeTX 2.9+ | [**dhtlm-edgetx.zip**](https://github.com/demna63/dronehub-rc-widgets/raw/main/dhtlm-edgetx.zip) · [ინსტალაცია](#tx16s) | **beta** |
+| RadioMaster TX16S MK3 | 800×480 | EdgeTX 3.0+ | [**dhtlm-edgetx.zip**](https://github.com/demna63/dronehub-rc-widgets/raw/main/dhtlm-edgetx.zip) · [ინსტალაცია](#tx16s) | **beta** |
 | RadioMaster Pocket, Zorro, Boxer, TX12 | 128×64 | EdgeTX | [**dhtlm-bw.zip**](https://github.com/demna63/dronehub-rc-widgets/raw/main/dhtlm-bw.zip) · [ინსტალაცია](#pocket) | **beta** |
 
-**beta:** რეალურ პულტზე ჯერ არ გატესტილა. თუ გაუშვი, [მოგვწერე შედეგი](https://github.com/demna63/dronehub-rc-widgets/issues).
+**✓** რეალურ პულტზე შემოწმებულია (v0.6.1). **beta:** სიმულატორში მუშაობს, რეალურ პულტზე ტესტი ჯერ არ დადასტურებულა. თუ გაუშვი, [მოგვწერე შედეგი](https://github.com/demna63/dronehub-rc-widgets/issues).
 
 ამ გვერდის ეკრანები სიმულატორშია გენერირებული იმავე კოდით. პულტზე შრიფტი ოდნავ განსხვავდება.
 
@@ -31,7 +31,7 @@
 6. ეკრანის რედაქტირება → აირჩიე layout → ჩასვი `DH …` ვიჯეტები.
 
 <a id="tx16s"></a>
-## ინსტალაცია: RadioMaster TX16S
+## ინსტალაცია: RadioMaster TX16S (beta)
 
 1. ჩამოტვირთე [dhtlm-edgetx.zip](https://github.com/demna63/dronehub-rc-widgets/raw/main/dhtlm-edgetx.zip) და გახსენი. ერთი ZIP სამივე ვერსიისთვისაა.
 2. პულტი მიაერთე USB-ით → **USB Storage (SD)**.
@@ -124,15 +124,15 @@
 
 | Radio | File | Copy to the SD card |
 |---|---|---|
-| FrSky X20 / X20S (ETHOS) | [dhtlm.zip](https://github.com/demna63/dronehub-rc-widgets/raw/main/dhtlm.zip) | `dhtlm` folder into `scripts/` |
-| RadioMaster TX16S MK1 / MK2 (EdgeTX 2.9+), MK3 (EdgeTX 3.0+) | [dhtlm-edgetx.zip](https://github.com/demna63/dronehub-rc-widgets/raw/main/dhtlm-edgetx.zip) | `SCRIPTS` and `WIDGETS` to the card root |
+| FrSky X20 / X20S (ETHOS), tested | [dhtlm.zip](https://github.com/demna63/dronehub-rc-widgets/raw/main/dhtlm.zip) | `dhtlm` folder into `scripts/` |
+| RadioMaster TX16S MK1 / MK2 (EdgeTX 2.9+), MK3 (EdgeTX 3.0+), **beta** | [dhtlm-edgetx.zip](https://github.com/demna63/dronehub-rc-widgets/raw/main/dhtlm-edgetx.zip) | `SCRIPTS` and `WIDGETS` to the card root |
 | Pocket, Zorro, Boxer, TX12 (EdgeTX 128×64), **beta** | [dhtlm-bw.zip](https://github.com/demna63/dronehub-rc-widgets/raw/main/dhtlm-bw.zip) | `SCRIPTS` to the card root |
 
 1. Copy the files, eject the card and restart the radio.
 2. Power the drone and run **Model → Telemetry → Discover new sensors**.
 3. Colour radios: add the `DH …` widgets to a screen. 128×64 radios: **Model → Display → Screen 1 → Script → dhub**, then press TELE; the scroll wheel switches pages.
 
-Beta means not yet tested on a real radio; please [report how it goes](https://github.com/demna63/dronehub-rc-widgets/issues). Screenshots are rendered in a simulator from the same Lua code. DH Finder measures from the home point, not from where you stand, and the last fix is lost when the radio is switched off.
+Beta means it runs in the simulator but is not yet confirmed on a real radio; please [report how it goes](https://github.com/demna63/dronehub-rc-widgets/issues). Screenshots are rendered in a simulator from the same Lua code. DH Finder measures from the home point, not from where you stand, and the last fix is lost when the radio is switched off.
 
 ## დეველოპერებისთვის
 
