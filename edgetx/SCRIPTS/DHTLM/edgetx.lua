@@ -112,7 +112,9 @@ local function resolve(name)
     if info then name = lower end
   end
   if not info then return nil end
-  if name:match("^ch%d+$") or ({ ail = 1, ele = 1, thr = 1, rud = 1 })[name] then
+  -- EdgeTX removes the Lua string metatable, so string methods via ':'
+  -- are unavailable. Use the string library directly.
+  if string.match(name, "^ch%d+$") or ({ ail = 1, ele = 1, thr = 1, rud = 1 })[name] then
     LOCAL_SOURCES[name] = true
   end
   return info.id, name
@@ -157,7 +159,22 @@ local env = setmetatable({
 }, { __index = _G })
 env._G = env
 
-local chunk = loadScript(ROOT .. "main.lua", "bt", env)
+-- EdgeTX 2.12.6's loadScript() saves the env stack index and then calls
+-- lua_settop(L, 0) before restoring it. The invalid index resolves to nil,
+-- so the chunk's _ENV upvalue becomes nil and any global lookup in main.lua
+-- fails with "attempt to index a nil value (upvalue '_ENV')". Do not pass
+-- a third argument until that firmware bug is fixed. Instead, install the
+-- shim names in this widget script's own global table. Keep _G itself
+-- pointing at the real global table because main.lua uses _G[name] to
+-- resolve FONT_* names.
+for k, v in pairs(env) do
+  if k ~= "_G" then _G[k] = v end
+end
+
+local chunk, err = loadScript(ROOT .. "main.lua", "bt")
+if not chunk then
+  error("DroneHub: could not load " .. ROOT .. "main.lua: " .. tostring(err))
+end
 chunk().init()
 
 ---------------------------------------------------------------------------
