@@ -1,5 +1,5 @@
 --[[
-  DroneHub RC Widgets — telemetry for FrSky ETHOS (X20 / X20S, 800x480)          v0.6.1
+  DroneHub RC Widgets — telemetry for FrSky ETHOS (X20 / X20S, 800x480)          v0.6.2
   and EdgeTX (TX16S MK1/MK2 480x272, MK3 800x480) through edgetx/SCRIPTS/DHTLM/edgetx.lua
   Stack: ExpressLRS (CRSF) + Betaflight
   Lua 5.2 compatible (EdgeTX) and Lua 5.4 (ETHOS).
@@ -20,6 +20,8 @@
   Install: SD:/scripts/dhtlm/main.lua, then Model > Telemetry > Discover new
   sensors, then add the widgets to a screen.
 ]]
+
+local _ENV = DH_ENV or _ENV   -- set by the EdgeTX shim, nil on ETHOS
 
 ---------------------------------------------------------------------------
 -- Config
@@ -58,15 +60,14 @@ local TRACK_STEP_M   = 3     -- min movement before adding a point
 local TRACK_RECENT   = 40    -- newest points drawn bright
 local LINK_LOST_S    = 1.5   -- seconds without LQ before "LINK LOST"
 local ATT_IN_RADIANS = nil   -- nil = from sensor unit; true/false to force
--- Betaflight reports CRSF pitch with positive = nose DOWN (attitude.values.pitch;
--- see src/main/flight/imu.c "Positive angle - nose down"). The horizon paint
--- code expects positive = nose UP, so negate pitch on EdgeTX/Betaflight.
--- On the Jumper T15 the raw CRSF roll sign also has the opposite sense from
--- what horizonPaint expects (confirmed on hardware: banking looked reversed),
--- so negate roll as well. Keep the signs separate so other FC sources can be
--- calibrated independently.
+-- Betaflight and INAV send CRSF pitch with nose DOWN positive (imu.c:
+-- "Positive angle - nose down") and roll with right wing down positive.
+-- The horizon wants nose UP positive, so EdgeTX flips pitch. ETHOS is left
+-- as it is: the X20 shows the right direction without a flip. ArduPilot
+-- sends nose UP positive: set ATT_PITCH_SIGN = 1 there. If the bank looks
+-- reversed on your radio, set ATT_ROLL_SIGN = -1.
 local ATT_PITCH_SIGN = (DH_PLATFORM == "edgetx") and -1 or 1
-local ATT_ROLL_SIGN  = (DH_PLATFORM == "edgetx") and -1 or 1
+local ATT_ROLL_SIGN  = 1
 local REFRESH_S      = 0.1   -- repaint period while visible
 local HIST_N         = 120   -- history samples per graph
 local HIST_DT        = 0.5   -- seconds per sample (120 x 0.5 s = 60 s window)

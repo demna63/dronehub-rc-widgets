@@ -159,23 +159,17 @@ local env = setmetatable({
 }, { __index = _G })
 env._G = env
 
--- EdgeTX 2.12.6's loadScript() saves the env stack index and then calls
--- lua_settop(L, 0) before restoring it. The invalid index resolves to nil,
--- so the chunk's _ENV upvalue becomes nil and any global lookup in main.lua
--- fails with "attempt to index a nil value (upvalue '_ENV')". Do not pass
--- a third argument until that firmware bug is fixed. Instead, install the
--- shim names in this widget script's own global table. Keep _G itself
--- pointing at the real global table because main.lua uses _G[name] to
--- resolve FONT_* names.
-for k, v in pairs(env) do
-  if k ~= "_G" then _G[k] = v end
-end
-
+-- EdgeTX 2.12.6 drops the env argument of loadScript(), so hand the
+-- environment over in a global that exists only while main.lua loads.
+DH_ENV = env
 local chunk, err = loadScript(ROOT .. "main.lua", "bt")
 if not chunk then
+  DH_ENV = nil
   error("DroneHub: could not load " .. ROOT .. "main.lua: " .. tostring(err))
 end
-chunk().init()
+local core = chunk()
+DH_ENV = nil
+core.init()
 
 ---------------------------------------------------------------------------
 -- Widget entry points

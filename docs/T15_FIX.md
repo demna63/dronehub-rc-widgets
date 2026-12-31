@@ -31,11 +31,12 @@ desktop simulator but fail on the radio.
 
 ## Change
 
-The shim no longer passes `env` to `loadScript`. Before loading `main.lua` it
-copies its compatibility names (`lcd`, `system`, `model`, `form`, `os`, font
-aliases, etc.) into the widget script's own `_G` table. The real `_G` key is
-left alone because `main.lua` uses `_G[name]` to look up font IDs. The load also
-now reports `loadScript`'s error text if loading fails.
+The shim no longer passes `env` to `loadScript`. It puts the environment in a
+global, `DH_ENV`, only while `main.lua` loads, and `main.lua` starts with
+`local _ENV = DH_ENV or _ENV`. The first version of this fix copied the shim
+names into `_G`; that replaced the global `lcd` and `model` for every other
+widget on the radio, so 0.6.2 uses `DH_ENV`. The load also reports
+`loadScript`'s error text if loading fails.
 
 Changed files:
 
@@ -82,11 +83,11 @@ EdgeTX rendering bug:
 - DroneHub's horizon paint code expects positive = nose UP, so on EdgeTX its
   displayed pitch was negated.
 
-After fixing pitch, banking the aircraft on the T15 showed that roll was also
-reversed on the real hardware. `scripts/dhtlm/main.lua` now applies both
-`ATT_PITCH_SIGN = -1` and `ATT_ROLL_SIGN = -1` on EdgeTX. The two constants stay
-independent, with comments, so another FC telemetry source can use different
-signs without changing the paint code.
+After fixing pitch, banking the aircraft on the T15 looked reversed too. That is
+not confirmed: Betaflight sends roll with right wing down positive, which the
+paint code expects, so 0.6.2 ships `ATT_PITCH_SIGN = -1` and `ATT_ROLL_SIGN = 1`
+on EdgeTX. The two constants are independent; set `ATT_ROLL_SIGN = -1` if the
+bank is reversed on your radio.
 
 ## Fourth issue: absurd `16777213 mAh` reading
 
