@@ -112,7 +112,9 @@ local function resolve(name)
     if info then name = lower end
   end
   if not info then return nil end
-  if name:match("^ch%d+$") or ({ ail = 1, ele = 1, thr = 1, rud = 1 })[name] then
+  -- EdgeTX removes the Lua string metatable, so string methods via ':'
+  -- are unavailable. Use the string library directly.
+  if string.match(name, "^ch%d+$") or ({ ail = 1, ele = 1, thr = 1, rud = 1 })[name] then
     LOCAL_SOURCES[name] = true
   end
   return info.id, name
@@ -157,8 +159,17 @@ local env = setmetatable({
 }, { __index = _G })
 env._G = env
 
-local chunk = loadScript(ROOT .. "main.lua", "bt", env)
-chunk().init()
+-- EdgeTX 2.12.6 drops the env argument of loadScript(), so hand the
+-- environment over in a global that exists only while main.lua loads.
+DH_ENV = env
+local chunk, err = loadScript(ROOT .. "main.lua", "bt")
+if not chunk then
+  DH_ENV = nil
+  error("DroneHub: could not load " .. ROOT .. "main.lua: " .. tostring(err))
+end
+local core = chunk()
+DH_ENV = nil
+core.init()
 
 ---------------------------------------------------------------------------
 -- Widget entry points

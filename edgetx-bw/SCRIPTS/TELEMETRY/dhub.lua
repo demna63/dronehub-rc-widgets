@@ -1,7 +1,7 @@
 --[[
   DroneHub RC Widgets: telemetry screens for EdgeTX 128x64 monochrome radios
   (RadioMaster Pocket, Zorro, Boxer, TX12, Jumper T-Lite ...)
-  Stack: ExpressLRS (CRSF) + Betaflight                               v0.6.1
+  Stack: ExpressLRS (CRSF) + Betaflight                               v0.6.2
 
   Monochrome radios have no widgets, so this is one telemetry script with
   six pages. Same data and thresholds as the colour widgets, redrawn for
@@ -30,6 +30,11 @@ local TRACK_MAX     = 60    -- small: monochrome radios have little Lua RAM
 local TRACK_STEP_M  = 5
 local HIST_N        = 60    -- LQ history samples
 local HIST_DT       = 1.0   -- seconds per sample (60 s window)
+-- Betaflight and INAV send CRSF pitch with nose DOWN positive and roll with
+-- right wing down positive. The horizon wants nose UP positive, so only pitch
+-- is flipped. ArduPilot sends nose UP positive: set ATT_PITCH_SIGN = 1 there.
+local ATT_PITCH_SIGN = -1
+local ATT_ROLL_SIGN  = 1
 
 ---------------------------------------------------------------------------
 -- Helpers
@@ -88,6 +93,16 @@ end
 local function alive() return getRSSI == nil or (getRSSI() or 0) > 0 end
 
 --- Telemetry value, or nil while the link is down or the sensor is missing.
+--- Betaflight sends its signed mAh counter as 24 bits. A current meter that
+--- reads slightly negative at idle makes -3 mAh arrive as 16777213. Decode the
+--- two's complement and drop negative values; the pages then show "--".
+local function capacity(v)
+  if type(v) ~= "number" then return nil end
+  if v >= 0x800000 then v = v - 0x1000000 end
+  if v < 0 then return nil end
+  return v
+end
+
 local function tv(name)
   local id = fid(name)
   if not id or not alive() then return nil end
@@ -159,12 +174,12 @@ local function update()
 
   S.rssi, S.rssi2, S.snr, S.tpwr = tv("1RSS"), tv("2RSS"), tv("RSNR"), tv("TPWR")
   S.alt, S.gspd, S.sats = tv("Alt"), tv("GSpd"), tv("Sats")
-  S.curr, S.capa, S.ant = tv("Curr"), tv("Capa"), tv("ANT")
+  S.curr, S.capa, S.ant = tv("Curr"), capacity(tv("Capa")), tv("ANT")
   local fm = tv("FM")
   S.fm = type(fm) == "string" and fm or nil
   local p, r = tv("Ptch"), tv("Roll")
-  S.pitch = p and math.deg(p) or nil      -- EdgeTX CRSF attitude is in radians
-  S.roll = r and math.deg(r) or nil
+  S.pitch = p and math.deg(p) * ATT_PITCH_SIGN or nil   -- EdgeTX CRSF attitude is in radians
+  S.roll = r and math.deg(r) * ATT_ROLL_SIGN or nil
 
   S.volt = tv("RxBt")
   if S.volt and S.volt > 1 then
@@ -198,7 +213,9 @@ local function update()
 
   -- Betaflight appends "*" to the flight mode while disarmed
   local armed = nil
-  if S.fm then armed = not (S.fm:find("%*$") or S.fm == "WAIT" or S.fm:find("ERR")) end
+  -- EdgeTX builds Lua without the string metatable, so fm:find() fails on the
+  -- radio with "attempt to index a string value". Call the string library.
+  if S.fm then armed = not (string.find(S.fm, "%*$") or S.fm == "WAIT" or string.find(S.fm, "ERR")) end
   if armed and S.armed == false then resetStats() end
   S.armed = armed
 
@@ -234,7 +251,7 @@ end
 local function header()
   lcd.drawFilledRectangle(0, 0, W, 8)
   lcd.drawText(1, 1, page .. " " .. PAGES[page], SMLSIZE + INVERS)
-  local fm = S.fm and S.fm:gsub("%*$", "") or (S.link and "--" or "NO LINK")
+  local fm = S.fm and string.gsub(S.fm, "%*$", "") or (S.link and "--" or "NO LINK")
   lcd.drawText(78 - floor(textW(fm, SMLSIZE) / 2), 1, fm, SMLSIZE + INVERS + (S.link and 0 or BLINK))
   lcd.drawText(W - 1, 1, fmtTime(timerValue()), SMLSIZE + INVERS + RIGHT)
 end

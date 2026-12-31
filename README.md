@@ -97,6 +97,7 @@ Settings are at the top of the Lua file. Edit it as text and restart the radio.
 | `AUX_CHANNELS` | `{ 5, 6, 7, 8 }` | Channels in DH Sticks |
 | `TIMER_WARN_S` / `TIMER_CRIT_S` | `180` / `240` | Colour limits of DH Timer, seconds |
 | `ATT_IN_RADIANS` | `nil` | `true` or `false` if the horizon turns wrongly |
+| `ATT_PITCH_SIGN` * / `ATT_ROLL_SIGN` * | `-1` / `1` on EdgeTX | Horizon direction. ArduPilot: set pitch to `1` |
 | `SENSORS` | ELRS / CRSF names | Sensor names, if your radio uses others |
 
 ## If something does not work
@@ -108,8 +109,8 @@ Settings are at the top of the Lua file. Edit it as text and restart the radio.
 
 ## Status
 
-Version 0.6.1 is tested on a FrSky X20. The **TX16S** and **128×64** versions are **beta**: they run in the simulator, but a test on
-a real radio is not confirmed yet. If you try one, [tell us how it went](https://github.com/demna63/dronehub-rc-widgets/issues/new/choose).
+The ETHOS version is tested on a FrSky X20 (0.6.1). The **TX16S** and **128×64** versions are **beta**: 0.6.2 fixes loading on
+EdgeTX 2.12, found on a Jumper T15, but the final 0.6.2 files ran only in EdgeTX's own Lua interpreter, not on a radio. If you try one, [tell us how it went](https://github.com/demna63/dronehub-rc-widgets/issues/new/choose).
 
 - The last coordinates are only in memory. **Do not switch the radio off while you look for a lost drone.**
 - DH Finder measures from the home point, not from where you stand. Its arrow is north-up.

@@ -19,7 +19,7 @@ body:
     id: version
     attributes:
       label: ვიჯეტების ვერსია / Widgets version
-      description: წერია Lua ფაილის თავში / At the top of the Lua file, for example v0.6.1
+      description: წერია Lua ფაილის თავში / At the top of the Lua file, for example v0.6.2
   - type: textarea
     id: what
     attributes:

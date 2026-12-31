@@ -1,5 +1,5 @@
 --[[
-  DroneHub RC Widgets — telemetry for FrSky ETHOS (X20 / X20S, 800x480)          v0.6.1
+  DroneHub RC Widgets — telemetry for FrSky ETHOS (X20 / X20S, 800x480)          v0.6.2
   and EdgeTX (TX16S MK1/MK2 480x272, MK3 800x480) through edgetx/SCRIPTS/DHTLM/edgetx.lua
   Stack: ExpressLRS (CRSF) + Betaflight
   Lua 5.2 compatible (EdgeTX) and Lua 5.4 (ETHOS).
@@ -20,6 +20,8 @@
   Install: SD:/scripts/dhtlm/main.lua, then Model > Telemetry > Discover new
   sensors, then add the widgets to a screen.
 ]]
+
+local _ENV = DH_ENV or _ENV   -- set by the EdgeTX shim, nil on ETHOS
 
 ---------------------------------------------------------------------------
 -- Config
@@ -58,6 +60,14 @@ local TRACK_STEP_M   = 3     -- min movement before adding a point
 local TRACK_RECENT   = 40    -- newest points drawn bright
 local LINK_LOST_S    = 1.5   -- seconds without LQ before "LINK LOST"
 local ATT_IN_RADIANS = nil   -- nil = from sensor unit; true/false to force
+-- Betaflight and INAV send CRSF pitch with nose DOWN positive (imu.c:
+-- "Positive angle - nose down") and roll with right wing down positive.
+-- The horizon wants nose UP positive, so EdgeTX flips pitch. ETHOS is left
+-- as it is: the X20 shows the right direction without a flip. ArduPilot
+-- sends nose UP positive: set ATT_PITCH_SIGN = 1 there. If the bank looks
+-- reversed on your radio, set ATT_ROLL_SIGN = -1.
+local ATT_PITCH_SIGN = (DH_PLATFORM == "edgetx") and -1 or 1
+local ATT_ROLL_SIGN  = 1
 local REFRESH_S      = 0.1   -- repaint period while visible
 local HIST_N         = 120   -- history samples per graph
 local HIST_DT        = 0.5   -- seconds per sample (120 x 0.5 s = 60 s window)
@@ -169,6 +179,18 @@ local function value(key)
   return call(s, "value")
 end
 
+--- CRSF carries consumed capacity as uint24, but Betaflight casts its signed
+--- int32 mAhDrawn value to uint32 and sends the low 24 bits. If the current
+--- meter drifts negative at idle (negative amperage), -3 mAh becomes
+--- 0xFFFFFD = 16777213 mAh. Decode the 24-bit two's complement and reject
+--- negative capacity; callers already render nil as "--".
+local function validCapacity(v)
+  if type(v) ~= "number" then return nil end
+  if v >= 0x800000 then v = v - 0x1000000 end
+  if v < 0 then return nil end
+  return v
+end
+
 ---------------------------------------------------------------------------
 -- Shared telemetry state (one update per tick for all widgets)
 ---------------------------------------------------------------------------
@@ -236,7 +258,10 @@ local function attitudeDeg(key)
   if v == nil then return nil end
   local rad = ATT_IN_RADIANS
   if rad == nil then rad = (UNIT_RADIAN ~= nil and call(src[key], "unit") == UNIT_RADIAN) end
-  return rad and math.deg(v) or v
+  local deg = rad and math.deg(v) or v
+  if key == "ptch" then return deg * ATT_PITCH_SIGN end
+  if key == "roll" then return deg * ATT_ROLL_SIGN end
+  return deg
 end
 
 local function resetHome()
@@ -273,7 +298,9 @@ local function smax(a, b) if b == nil then return a end; return a == nil and b o
 --- Betaflight appends "*" to the CRSF flight mode while disarmed; nil if unknown.
 local function armedFromFM(fm)
   if not fm then return nil end
-  return not (fm:find("%*$") or fm == "WAIT" or fm:find("ERR"))
+  -- EdgeTX removes the Lua string metatable, so use string.find() instead
+  -- of the colon-call syntax (fm:find()).
+  return not (string.find(fm, "%*$") or fm == "WAIT" or string.find(fm, "ERR"))
 end
 
 local function update(now)
@@ -287,7 +314,7 @@ local function update(now)
   local wasLink = S.link
   S.link = (now - S.lastLinkT) < LINK_LOST_S
 
-  S.rssi, S.capa = value("rssi"), value("capa")
+  S.rssi, S.capa = value("rssi"), validCapacity(value("capa"))
   S.sats, S.gspd, S.alt = value("sats"), value("gspd"), value("alt")
   -- Hold the last attitude once LQ is gone: sources go nil on link loss, and
   -- DH Horizon promises "attitude frozen at last value".
@@ -1250,7 +1277,8 @@ local function timerPaint()
   text(W / 2, y, ts, "FONT_XXL", col, CENTER)
 
   -- Mode and arm state pills, centred as a pair
-  local fm = S.fm and S.fm:gsub("%*$", "") or "NO MODE"
+  -- EdgeTX has no string methods; see the note in armedFromFM().
+  local fm = S.fm and string.gsub(S.fm, "%*$", "") or "NO MODE"
   local arm = S.armed == true and "ARMED" or (S.armed == false and "SAFE" or "--")
   local w1 = tsize(fm, "FONT_STD") + ph * 0.9
   local w2 = tsize(arm, "FONT_STD") + ph * 0.9
